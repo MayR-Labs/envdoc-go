@@ -158,7 +158,7 @@ func NewEncryptCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "encrypt [file]",
 		Short: "Encrypt a file using AES-256",
-		Long:  `Encrypts the specified file using AES-256-CBC encryption with PBKDF2 key derivation.`,
+		Long:  `Encrypts the specified file with AES-256-GCM, using a key derived from your password with PBKDF2.`,
 		Args:  cobra.MaximumNArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
 			var inputFile string
@@ -306,6 +306,9 @@ func NewDecryptCmd() *cobra.Command {
 			}
 
 			fmt.Printf("✓ File decrypted: %s\n", outputFile)
+			if crypto.IsLegacy(data) {
+				fmt.Println("⚠ This file uses envdoc's older, weaker encryption. Run 'envdoc encrypt' on it again to upgrade it.")
+			}
 		},
 	}
 }

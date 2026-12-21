@@ -292,7 +292,9 @@ Converts JSON or YAML file to .env format.
 ```bash
 envdoc encrypt [file]
 ```
-Encrypts a file using AES-256-CBC with PBKDF2 key derivation.
+Encrypts a file with AES-256-GCM, using a key derived from your password with PBKDF2 (600,000 iterations). Any change to the encrypted file is detected when you decrypt it.
+
+Files encrypted before v1.1.0 still decrypt. Encrypt them again to move them to the stronger format, which older versions of envdoc can't read.
 
 ##### Decrypt
 ```bash

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **Stronger encryption.** `envdoc encrypt` now uses AES-256-GCM and 600,000 PBKDF2 iterations, up from AES-256-CBC and 10,000. Passwords are harder to guess, and a modified file no longer decrypts. Files encrypted by earlier versions still decrypt, with a reminder to encrypt them again. Earlier versions can't read files encrypted by this one.
+
+### Fixed
+- A truncated encrypted file gives an error instead of crashing `envdoc decrypt`.
+
 ### Added
 - Install with Homebrew, Scoop or winget. See the README for the commands.
 - `go install github.com/MayR-Labs/envdoc-go/cmd/envdoc@latest`, which installs the binary as `envdoc`.
