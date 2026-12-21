@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Install with Homebrew, Scoop or winget. See the README for the commands.
+- `go install github.com/MayR-Labs/envdoc-go/cmd/envdoc@latest`, which installs the binary as `envdoc`.
+- Windows ARM64 binaries, and an archive for every platform with the licence, README and changelog.
+- `envdoc --version`.
+
+### Changed
+- Binaries built with `go install` report the version they were built from in `envdoc --version`.
+- The install script verifies the download's SHA-256 checksum.
+
 ## [0.1.0] - 2025-01-XX
 
 ### Added

@@ -6,7 +6,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Version is set at build time via ldflags
+// Version is set at build time with -ldflags "-X .../internal/commands.Version=vX.Y.Z";
+// see UseModuleVersion for `go install` builds.
 var Version = "dev"
 
 // NewVersionCmd returns the version command

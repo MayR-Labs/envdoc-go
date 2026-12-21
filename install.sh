@@ -1,7 +1,13 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-# envdoc installation script
-# This script installs the envdoc CLI tool
+# envdoc Installation Script
+# This script installs the latest version of the envdoc CLI
+# Usage: curl -sSL https://raw.githubusercontent.com/MayR-Labs/envdoc-go/main/install.sh | bash
+#
+# Shared by every MayR Labs Go tool. Other ways to install:
+#   macOS, Linux: brew install mayr-labs/tap/envdoc
+#   Windows:      scoop install mayr-labs/envdoc  or  winget install MayRLabs.envdoc
+#   With Go:      go install github.com/MayR-Labs/envdoc-go/cmd/envdoc@latest
 
 set -e
 
@@ -9,122 +15,189 @@ set -e
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
 NC='\033[0m' # No Color
+
+# Default installation directory
+INSTALL_DIR="${INSTALL_DIR:-/usr/local/bin}"
 
 # GitHub repository
 REPO="MayR-Labs/envdoc-go"
-INSTALL_DIR="/usr/local/bin"
+BINARY_NAME="envdoc"
 
-echo "╔═══════════════════════════════════════════════════════════╗"
-echo "║                  envdoc Installer                          ║"
-echo "╚═══════════════════════════════════════════════════════════╝"
+echo -e "${BLUE}envdoc CLI Installer${NC}"
+echo "========================="
 echo ""
 
 # Detect OS and architecture
-OS=$(uname -s | tr '[:upper:]' '[:lower:]')
-ARCH=$(uname -m)
+detect_platform() {
+    OS="$(uname -s)"
+    ARCH="$(uname -m)"
+    
+    case "$OS" in
+        Linux*)
+            PLATFORM="linux"
+            ;;
+        Darwin*)
+            PLATFORM="darwin"
+            ;;
+        MINGW*|MSYS*|CYGWIN*)
+            PLATFORM="windows"
+            ;;
+        *)
+            echo -e "${RED}Error: Unsupported operating system: $OS${NC}"
+            exit 1
+            ;;
+    esac
+    
+    case "$ARCH" in
+        x86_64|amd64)
+            ARCHITECTURE="amd64"
+            ;;
+        aarch64|arm64)
+            ARCHITECTURE="arm64"
+            ;;
+        *)
+            echo -e "${RED}Error: Unsupported architecture: $ARCH${NC}"
+            exit 1
+            ;;
+    esac
+    
+    echo -e "${GREEN}✓${NC} Detected platform: ${PLATFORM}-${ARCHITECTURE}"
+}
 
-case $OS in
-    linux*)
-        OS="linux"
-        ;;
-    darwin*)
-        OS="darwin"
-        ;;
-    mingw*|msys*|cygwin*)
-        OS="windows"
-        ;;
-    *)
-        echo -e "${RED}✗ Unsupported operating system: $OS${NC}"
+# Get the latest release version
+get_latest_version() {
+    echo -e "${BLUE}→${NC} Fetching latest release..."
+    
+    if command -v curl >/dev/null 2>&1; then
+        LATEST_VERSION=$(curl -sSL "https://api.github.com/repos/${REPO}/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+    elif command -v wget >/dev/null 2>&1; then
+        LATEST_VERSION=$(wget -qO- "https://api.github.com/repos/${REPO}/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+    else
+        echo -e "${RED}Error: Neither curl nor wget is available. Please install one of them.${NC}"
         exit 1
-        ;;
-esac
-
-case $ARCH in
-    x86_64|amd64)
-        ARCH="amd64"
-        ;;
-    arm64|aarch64)
-        ARCH="arm64"
-        ;;
-    *)
-        echo -e "${RED}✗ Unsupported architecture: $ARCH${NC}"
+    fi
+    
+    if [ -z "$LATEST_VERSION" ]; then
+        echo -e "${RED}Error: Failed to fetch latest version${NC}"
         exit 1
-        ;;
-esac
+    fi
+    
+    echo -e "${GREEN}✓${NC} Latest version: ${LATEST_VERSION}"
+}
 
-echo -e "${GREEN}Detected OS:${NC} $OS"
-echo -e "${GREEN}Detected Architecture:${NC} $ARCH"
-echo ""
+# Download and install binary
+install_binary() {
+    # Construct download URL
+    if [ "$PLATFORM" = "windows" ]; then
+        BINARY_FILE="${BINARY_NAME}-${PLATFORM}-${ARCHITECTURE}.exe"
+    else
+        BINARY_FILE="${BINARY_NAME}-${PLATFORM}-${ARCHITECTURE}"
+    fi
+    
+    DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${LATEST_VERSION}/${BINARY_FILE}"
+    
+    echo -e "${BLUE}→${NC} Downloading from: ${DOWNLOAD_URL}"
+    
+    # Create temp directory
+    TMP_DIR=$(mktemp -d)
+    TMP_FILE="${TMP_DIR}/${BINARY_FILE}"
+    
+    # Download binary and checksums (-f: fail on HTTP errors instead of saving an error page)
+    CHECKSUMS_URL="https://github.com/${REPO}/releases/download/${LATEST_VERSION}/checksums.txt"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL -o "${TMP_FILE}" "${DOWNLOAD_URL}" || true
+        curl -fsSL -o "${TMP_DIR}/checksums.txt" "${CHECKSUMS_URL}" || true
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q -O "${TMP_FILE}" "${DOWNLOAD_URL}" || true
+        wget -q -O "${TMP_DIR}/checksums.txt" "${CHECKSUMS_URL}" || true
+    fi
+    
+    if [ ! -s "${TMP_FILE}" ]; then
+        echo -e "${RED}Error: Failed to download binary${NC}"
+        rm -rf "${TMP_DIR}"
+        exit 1
+    fi
+    
+    echo -e "${GREEN}✓${NC} Downloaded successfully"
+    
+    # Verify SHA-256 checksum
+    if [ ! -s "${TMP_DIR}/checksums.txt" ]; then
+        echo -e "${RED}Error: Failed to download checksums.txt; refusing to install an unverified binary${NC}"
+        rm -rf "${TMP_DIR}"
+        exit 1
+    fi
+    EXPECTED=$(awk -v f="${BINARY_FILE}" '$2 == f || $2 == "*"f { print $1 }' "${TMP_DIR}/checksums.txt")
+    if command -v sha256sum >/dev/null 2>&1; then
+        ACTUAL=$(sha256sum < "${TMP_FILE}" | awk '{print $1}')
+    else
+        ACTUAL=$(shasum -a 256 < "${TMP_FILE}" | awk '{print $1}')
+    fi
+    if [ -z "${EXPECTED}" ] || [ "${EXPECTED}" != "${ACTUAL}" ]; then
+        echo -e "${RED}Error: Checksum verification failed for ${BINARY_FILE}${NC}"
+        echo "  expected: ${EXPECTED:-<missing>}"
+        echo "  actual:   ${ACTUAL}"
+        rm -rf "${TMP_DIR}"
+        exit 1
+    fi
+    echo -e "${GREEN}✓${NC} Checksum verified"
+    
+    # Make binary executable
+    chmod +x "${TMP_FILE}"
+    
+    # Determine final installation path
+    if [ "$PLATFORM" = "windows" ]; then
+        INSTALL_PATH="${INSTALL_DIR}/${BINARY_NAME}.exe"
+    else
+        INSTALL_PATH="${INSTALL_DIR}/${BINARY_NAME}"
+    fi
+    
+    # Check if we need sudo
+    if [ ! -w "$INSTALL_DIR" ]; then
+        echo -e "${YELLOW}→${NC} Installing to ${INSTALL_PATH} (requires sudo)..."
+        sudo mv "${TMP_FILE}" "${INSTALL_PATH}"
+    else
+        echo -e "${BLUE}→${NC} Installing to ${INSTALL_PATH}..."
+        mv "${TMP_FILE}" "${INSTALL_PATH}"
+    fi
+    
+    # Clean up
+    rm -rf "${TMP_DIR}"
+    
+    echo -e "${GREEN}✓${NC} Installed to ${INSTALL_PATH}"
+}
 
-# Get latest release version
-echo -e "${YELLOW}Fetching latest release...${NC}"
-LATEST_VERSION=$(curl -s "https://api.github.com/repos/$REPO/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+# Verify installation
+verify_installation() {
+    echo ""
+    echo -e "${BLUE}→${NC} Verifying installation..."
+    
+    if command -v "${BINARY_NAME}" >/dev/null 2>&1; then
+        VERSION_OUTPUT=$("${BINARY_NAME}" --version 2>&1 || echo "")
+        echo -e "${GREEN}✓${NC} envdoc is installed and ready to use!"
+        echo ""
+        echo "Version: ${VERSION_OUTPUT}"
+        echo ""
+        echo "Usage:"
+        echo "  envdoc audit .env           # Find duplicate and missing keys"
+        echo "  envdoc create-example .env  # Write an example file"
+        echo "  envdoc --help               # Show help"
+        echo ""
+        echo -e "For more information, visit: ${BLUE}https://github.com/${REPO}${NC}"
+    else
+        echo -e "${YELLOW}⚠${NC}  Installation complete, but ${BINARY_NAME} is not in your PATH"
+        echo "   You may need to add ${INSTALL_DIR} to your PATH or restart your shell"
+    fi
+}
 
-if [ -z "$LATEST_VERSION" ]; then
-    echo -e "${RED}✗ Failed to fetch latest version${NC}"
-    exit 1
-fi
+# Main installation flow
+main() {
+    detect_platform
+    get_latest_version
+    install_binary
+    verify_installation
+}
 
-echo -e "${GREEN}Latest version:${NC} $LATEST_VERSION"
-echo ""
-
-# Construct download URL
-BINARY_NAME="envdoc-${OS}-${ARCH}"
-if [ "$OS" = "windows" ]; then
-    BINARY_NAME="${BINARY_NAME}.exe"
-fi
-
-DOWNLOAD_URL="https://github.com/$REPO/releases/download/$LATEST_VERSION/$BINARY_NAME"
-
-echo -e "${YELLOW}Downloading envdoc...${NC}"
-echo "URL: $DOWNLOAD_URL"
-
-# Create temporary directory
-TMP_DIR=$(mktemp -d)
-cd "$TMP_DIR"
-
-# Download binary
-if ! curl -L -o envdoc "$DOWNLOAD_URL"; then
-    echo -e "${RED}✗ Failed to download envdoc${NC}"
-    rm -rf "$TMP_DIR"
-    exit 1
-fi
-
-# Make binary executable
-chmod +x envdoc
-
-echo ""
-echo -e "${GREEN}✓ Download complete${NC}"
-echo ""
-
-# Check if we need sudo
-if [ -w "$INSTALL_DIR" ]; then
-    SUDO=""
-else
-    SUDO="sudo"
-    echo -e "${YELLOW}Installing to $INSTALL_DIR requires sudo privileges${NC}"
-fi
-
-# Install binary
-echo -e "${YELLOW}Installing envdoc to $INSTALL_DIR...${NC}"
-if ! $SUDO mv envdoc "$INSTALL_DIR/envdoc"; then
-    echo -e "${RED}✗ Failed to install envdoc${NC}"
-    rm -rf "$TMP_DIR"
-    exit 1
-fi
-
-# Clean up
-cd - > /dev/null
-rm -rf "$TMP_DIR"
-
-echo ""
-echo -e "${GREEN}✓ envdoc installed successfully!${NC}"
-echo ""
-echo "Verify installation by running:"
-echo "  envdoc --version"
-echo ""
-echo "Get started with:"
-echo "  envdoc --help"
-echo ""
-echo -e "${GREEN}Happy environment management! 🚀${NC}"
+# Run main function
+main

@@ -1,4 +1,4 @@
-package envdoc
+package cli
 
 import (
 	"fmt"
@@ -57,6 +57,9 @@ func init() {
 
 // Execute runs the root command
 func Execute() {
+	commands.UseModuleVersion()
+	rootCmd.Version = commands.Version
+	rootCmd.SetVersionTemplate("envdoc version {{.Version}}\n")
 	if err := rootCmd.Execute(); err != nil {
 		_, err := fmt.Fprintln(os.Stderr, err)
 		if err != nil {

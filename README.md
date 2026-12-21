@@ -20,62 +20,49 @@ A powerful CLI tool for managing, validating, and transforming environment varia
 
 ## 📦 Installation
 
-### Quick Install (Linux/macOS)
+### Package managers
 
-Using curl:
+| With | Run |
+|---|---|
+| **Homebrew** (macOS, Linux) | `brew install mayr-labs/tap/envdoc` |
+| **winget** (Windows) | `winget install MayRLabs.envdoc` |
+| **Go** 1.24+ | `go install github.com/MayR-Labs/envdoc-go/cmd/envdoc@latest` |
+
+With **Scoop** (Windows):
+
+```powershell
+scoop bucket add mayr-labs https://github.com/MayR-Labs/scoop-bucket
+scoop install envdoc
+```
+
+### Install script (Linux, macOS)
+
 ```bash
 curl -sSL https://raw.githubusercontent.com/MayR-Labs/envdoc-go/main/install.sh | bash
 ```
 
-Or using wget:
-```bash
-wget -qO- https://raw.githubusercontent.com/MayR-Labs/envdoc-go/main/install.sh | bash
-```
-
-### Manual Installation
-
-#### Linux
+The script detects your OS and CPU, downloads the latest release, verifies its SHA-256 checksum and installs it to `/usr/local/bin`. Set `INSTALL_DIR` to install somewhere else:
 
 ```bash
-# AMD64
-wget https://github.com/MayR-Labs/envdoc-go/releases/latest/download/envdoc-linux-amd64
-chmod +x envdoc-linux-amd64
-sudo mv envdoc-linux-amd64 /usr/local/bin/envdoc
-
-# ARM64
-wget https://github.com/MayR-Labs/envdoc-go/releases/latest/download/envdoc-linux-arm64
-chmod +x envdoc-linux-arm64
-sudo mv envdoc-linux-arm64 /usr/local/bin/envdoc
+curl -sSL https://raw.githubusercontent.com/MayR-Labs/envdoc-go/main/install.sh | INSTALL_DIR="$HOME/.local/bin" bash
 ```
 
-#### macOS
+### Download a binary
+
+Every [release](https://github.com/MayR-Labs/envdoc-go/releases) has binaries for Linux, macOS and Windows, on x64 and ARM64. Check a download's build provenance with the GitHub CLI:
 
 ```bash
-# Intel
-wget https://github.com/MayR-Labs/envdoc-go/releases/latest/download/envdoc-darwin-amd64
-chmod +x envdoc-darwin-amd64
-sudo mv envdoc-darwin-amd64 /usr/local/bin/envdoc
-
-# Apple Silicon (M1/M2/M3)
-wget https://github.com/MayR-Labs/envdoc-go/releases/latest/download/envdoc-darwin-arm64
-chmod +x envdoc-darwin-arm64
-sudo mv envdoc-darwin-arm64 /usr/local/bin/envdoc
+gh attestation verify envdoc-darwin-arm64 --repo MayR-Labs/envdoc-go
 ```
 
-#### Windows
-
-Download the latest `envdoc-windows-amd64.exe` from the [releases page](https://github.com/MayR-Labs/envdoc-go/releases/latest) and add it to your PATH.
-
-### Build from Source
+### Build from source
 
 ```bash
-git clone https://github.com/MayR-Labs/envdoc-go.git
-cd envdoc-go
-go build -o envdoc .
-sudo mv envdoc /usr/local/bin/
+git clone https://github.com/MayR-Labs/envdoc-go && cd envdoc-go
+go build -o envdoc ./cmd/envdoc && sudo mv envdoc /usr/local/bin/
 ```
 
-### Verify Installation
+### Verify the installation
 
 ```bash
 envdoc --version

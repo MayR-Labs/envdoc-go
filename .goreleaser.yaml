@@ -1,0 +1,150 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+#
+# Release config shared by every MayR Labs Go tool. Keep it identical across
+# the repos: only the tool's name, description and version variable differ.
+#
+# Pushing a v* tag runs .github/workflows/release.yml, which runs GoReleaser to:
+#   - build every platform and publish the GitHub release
+#   - update the Homebrew tap (MayR-Labs/homebrew-tap) and the Scoop bucket
+#     (MayR-Labs/scoop-bucket), when PACKAGE_REPOS_TOKEN is set
+#   - open a pull request on microsoft/winget-pkgs, when WINGET_TOKEN is set
+#
+# Try it locally without publishing: goreleaser release --snapshot --clean
+version: 2
+
+project_name: envdoc
+
+builds:
+  - id: envdoc
+    main: ./cmd/envdoc
+    binary: envdoc
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X github.com/MayR-Labs/envdoc-go/internal/commands.Version={{ .Tag }}
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  # Archives, for Homebrew, Scoop and winget
+  - id: archives
+    ids: [envdoc]
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+  # Bare binaries (envdoc-linux-amd64, …), the names install.sh and the
+  # GitHub Actions download: keep these names stable
+  - id: binaries
+    ids: [envdoc]
+    formats: [binary]
+    name_template: "{{ .Binary }}-{{ .Os }}-{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+
+release:
+  footer: |
+
+    ## Install
+
+    **macOS and Linux, with Homebrew**
+    ```bash
+    brew install mayr-labs/tap/envdoc
+    ```
+
+    **Windows, with Scoop**
+    ```powershell
+    scoop bucket add mayr-labs https://github.com/MayR-Labs/scoop-bucket
+    scoop install mayr-labs/envdoc
+    ```
+
+    **Windows, with winget**
+    ```powershell
+    winget install MayRLabs.envdoc
+    ```
+
+    **Linux, macOS or Git Bash, with the install script**
+    ```bash
+    curl -sSL https://raw.githubusercontent.com/MayR-Labs/envdoc-go/main/install.sh | bash
+    ```
+
+    **With Go**
+    ```bash
+    go install github.com/MayR-Labs/envdoc-go/cmd/envdoc@{{ .Tag }}
+    ```
+
+    Or download a file below. Every file is listed in `checksums.txt`, and you can check it was built by this repository's release workflow:
+    ```bash
+    gh attestation verify envdoc-linux-amd64 --repo MayR-Labs/envdoc-go
+    ```
+
+    The full history is in the [CHANGELOG](https://github.com/MayR-Labs/envdoc-go/blob/main/CHANGELOG.md).
+
+homebrew_casks:
+  - name: envdoc
+    ids: [archives]
+    repository:
+      owner: MayR-Labs
+      name: homebrew-tap
+      token: '{{ index .Env "PACKAGE_REPOS_TOKEN" }}'
+    directory: Casks
+    homepage: https://opensource.mlabs.ng/packages/envdoc
+    description: "Document, audit, sync, convert and validate your .env files."
+    license: MIT
+    commit_msg_template: "envdoc {{ .Tag }}"
+    skip_upload: '{{ if index .Env "PACKAGE_REPOS_TOKEN" }}false{{ else }}true{{ end }}'
+    hooks:
+      post:
+        # The binaries are not notarized: clear the quarantine flag so macOS
+        # lets them run
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/envdoc"]
+          end
+
+scoops:
+  - name: envdoc
+    ids: [archives]
+    repository:
+      owner: MayR-Labs
+      name: scoop-bucket
+      token: '{{ index .Env "PACKAGE_REPOS_TOKEN" }}'
+    directory: bucket
+    homepage: https://opensource.mlabs.ng/packages/envdoc
+    description: "Document, audit, sync, convert and validate your .env files."
+    license: MIT
+    commit_msg_template: "envdoc {{ .Tag }}"
+    skip_upload: '{{ if index .Env "PACKAGE_REPOS_TOKEN" }}false{{ else }}true{{ end }}'
+
+winget:
+  - name: envdoc
+    package_identifier: MayRLabs.envdoc
+    ids: [archives]
+    publisher: MLabs Technologies Ltd
+    publisher_url: https://opensource.mlabs.ng
+    short_description: "Document, audit, sync, convert and validate your .env files."
+    homepage: https://opensource.mlabs.ng/packages/envdoc
+    license: MIT
+    license_url: https://github.com/MayR-Labs/envdoc-go/blob/main/LICENSE
+    release_notes_url: https://github.com/MayR-Labs/envdoc-go/releases/tag/{{ .Tag }}
+    commit_msg_template: "New version: MayRLabs.envdoc {{ .Version }}"
+    skip_upload: '{{ if index .Env "WINGET_TOKEN" }}false{{ else }}true{{ end }}'
+    repository:
+      owner: MayR-Labs
+      name: winget-pkgs
+      branch: "envdoc-{{ .Version }}"
+      token: '{{ index .Env "WINGET_TOKEN" }}'
+      pull_request:
+        enabled: true
+        base:
+          owner: microsoft
+          name: winget-pkgs
+          branch: master

@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/MayR-Labs/envdoc-go/cmd/envdoc"
+	"github.com/MayR-Labs/envdoc-go/internal/cli"
 )
 
 func main() {
-	envdoc.Execute()
+	cli.Execute()
 }
