@@ -26,7 +26,7 @@ A powerful CLI tool for managing, validating, and transforming environment varia
 |---|---|
 | **Homebrew** (macOS, Linux) | `brew install mayr-labs/tap/envdoc` |
 | **winget** (Windows) | `winget install MayRLabs.envdoc` |
-| **Go** 1.24+ | `go install github.com/MayR-Labs/envdoc-go/cmd/envdoc@latest` |
+| **Go** 1.26+ | `go install github.com/MayR-Labs/envdoc-go/cmd/envdoc@latest` |
 
 With **Scoop** (Windows):
 
