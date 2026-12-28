@@ -32,7 +32,7 @@ This project adheres to a code of conduct. By participating, you are expected to
 
 ### Prerequisites
 
-- Go 1.25 or higher
+- Go 1.26 or higher
 - Git
 
 ### Setting Up Your Environment
