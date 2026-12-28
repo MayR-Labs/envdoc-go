@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.1] - 2026-12-28
 
 ### Security
 - Updated `golang.org/x/crypto` to v0.59.0, which fixes published vulnerabilities in its SSH packages. envdoc only uses the library's PBKDF2 package, so earlier releases were not affected. Existing encrypted files still decrypt.
