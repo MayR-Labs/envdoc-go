@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Binaries built with `go install` report the version they were built from in `envdoc --version`.
 - The install script verifies the download's SHA-256 checksum.
 
-## [0.1.0] - 2025-01-XX
+## [0.1.0] - 2025-10-27
 
 ### Added
 - Initial release of envdoc
